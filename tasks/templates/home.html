@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row">
+<div><h1>Мои задачи</h1><small>Сегодня {{ today|date:"j E Y" }} · Иркутск</small></div>
+<a class="button" href="{% url 'new' %}">+ Новая задача</a>
+</div>
+<nav>{% for key, option in filters.items %}
+<a {% if selected == key %}class="active"{% endif %} href="?show={{ key }}">{{ option.0 }} · {{ option.1.count }}</a>
+{% endfor %}</nav>
+{% for task in tasks %}
+<article>
+<div><small>{{ task.subject }}</small>
+<strong>{% if task.done %}<s>{{ task.title }}</s>{% else %}{{ task.title }}{% endif %}</strong></div>
+<time datetime="{{ task.due|date:'Y-m-d' }}" {% if task.overdue %}class="late"{% endif %}>
+{% if task.done %}Готово · {% elif task.overdue %}Просрочено · {% elif task.due == today %}Сегодня · {% endif %}{{ task.due|date:"d.m.Y" }}</time>
+<form method="post" action="{% url 'toggle' task.pk %}">{% csrf_token %}
+<button class="light">{% if task.done %}Вернуть{% else %}Выполнить{% endif %}</button></form>
+<a href="{% url 'edit' task.pk %}">Изменить</a>
+<a class="danger" href="{% url 'delete' task.pk %}">Удалить</a>
+</article>
+{% empty %}
+<article>{% if selected == "all" %}Добавьте первую задачу и укажите срок сдачи.{% else %}Задач в этом разделе пока нет.{% endif %}</article>
+{% endfor %}
+{% endblock %}
