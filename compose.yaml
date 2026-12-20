@@ -1,0 +1,12 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:${PLANNER_PORT:-8000}:8000"
+    environment:
+      PLANNER_DATA: /data
+      DJANGO_SECRET_KEY: "${DJANGO_SECRET_KEY:-}"
+    volumes:
+      - planner_data:/data
+volumes:
+  planner_data:
