@@ -32,3 +32,19 @@ docker compose run --build --rm web python manage.py test
 - tasks/views.py проверяет владельца, отбирает задачи и обрабатывает формы. Изменение состояния требует POST и CSRF-токен.
 - tasks/templates/ содержит интерфейс и страницы ошибок 403, 404 и 500. В проекте выключен DEBUG.
 - tasks/migrations/ и tasks/tests.py содержат миграцию и проверки.
+
+## Запуск без Docker
+
+Для запуска без Docker в Linux нужны Python 3.12 и поддержка жёстких ссылок на диске с данными при автоматическом создании ключа.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py check
+python manage.py test
+python manage.py runserver
+```
+
+По умолчанию локальные данные находятся в data/, внутри контейнера в /data. Вне Compose задавайте переменные через окружение. Не публикуйте базу, .secret и .env. Десять тестов включают проверку экранирования HTML, неизменности чужой задачи и шаблона ошибки 500.
