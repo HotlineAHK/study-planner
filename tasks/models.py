@@ -16,6 +16,3 @@ class Task(models.Model):
     @property
     def overdue(self):
         return not self.done and self.due < timezone.localdate()
-
-    def __str__(self):
-        return self.title
