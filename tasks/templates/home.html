@@ -4,9 +4,12 @@
 <div><h1>Мои задачи</h1><small>Сегодня {{ today|date:"j E Y" }} · Иркутск</small></div>
 <a class="button" href="{% url 'new' %}">+ Новая задача</a>
 </div>
-<nav>{% for key, option in filters.items %}
-<a {% if selected == key %}class="active"{% endif %} href="?show={{ key }}">{{ option.0 }} · {{ option.1.count }}</a>
-{% endfor %}</nav>
+<nav>
+    <a href="?show=all" {% if selected == "all" %}class="active"{% endif %}>Все</a>
+    <a href="?show=open" {% if selected == "open" %}class="active"{% endif %}>В работе</a>
+    <a href="?show=late" {% if selected == "late" %}class="active"{% endif %}>Просрочено</a>
+    <a href="?show=done" {% if selected == "done" %}class="active"{% endif %}>Готово</a>
+</nav>
 {% for task in tasks %}
 <article>
 <div><small>{{ task.subject }}</small>

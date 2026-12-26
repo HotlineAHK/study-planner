@@ -11,28 +11,41 @@ from .models import Task
 
 
 def signup(request):
-    form = UserCreationForm(request.POST if request.method == "POST" else None)
-    if request.method == "POST" and form.is_valid():
-        login(request, form.save())
-        return redirect("home")
-    return render(request, "form.html", {"form": form, "heading": "Регистрация", "action": "Создать аккаунт"})
+    if request.method == "POST":
+        form = UserCreationForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            return redirect("home")
+    else:
+        form = UserCreationForm()
+
+    return render(request, "form.html", {
+        "form": form,
+        "heading": "Регистрация",
+        "action": "Создать аккаунт",
+    })
 
 
 @login_required
 def home(request):
     today = timezone.localdate()
     tasks = Task.objects.filter(owner=request.user)
-    filters = {
-        "all": ("Все", tasks),
-        "open": ("В работе", tasks.filter(done=False)),
-        "late": ("Просрочено", tasks.filter(done=False, due__lt=today)),
-        "done": ("Готово", tasks.filter(done=True)),
-    }
-    selected = request.GET.get("show", "all")
-    if selected not in filters:
+    selected = request.GET.get("show")
+
+    if selected == "open":
+        tasks = tasks.filter(done=False)
+    elif selected == "late":
+        tasks = tasks.filter(done=False, due__lt=today)
+    elif selected == "done":
+        tasks = tasks.filter(done=True)
+    else:
         selected = "all"
+
     return render(request, "home.html", {
-        "tasks": filters[selected][1], "filters": filters, "selected": selected, "today": today,
+        "tasks": tasks,
+        "selected": selected,
+        "today": today,
     })
 
 
@@ -45,13 +58,25 @@ def own_task(request, pk):
 
 @login_required
 def edit(request, pk=None):
-    task = Task(owner=request.user) if pk is None else own_task(request, pk)
-    form = TaskForm(request.POST if request.method == "POST" else None, instance=task)
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        return redirect("home")
+    if pk is None:
+        task = Task(owner=request.user)
+        heading = "Новая задача"
+    else:
+        task = own_task(request, pk)
+        heading = "Изменить задачу"
+
+    if request.method == "POST":
+        form = TaskForm(request.POST, instance=task)
+        if form.is_valid():
+            form.save()
+            return redirect("home")
+    else:
+        form = TaskForm(instance=task)
+
     return render(request, "form.html", {
-        "form": form, "heading": "Изменить задачу" if pk else "Новая задача", "action": "Сохранить",
+        "form": form,
+        "heading": heading,
+        "action": "Сохранить",
     })
 
 
@@ -71,7 +96,9 @@ def delete(request, pk):
         task.delete()
         return redirect("home")
     return render(request, "form.html", {
-        "task": task, "heading": "Удалить задачу?", "action": "Удалить",
+        "task": task,
+        "heading": "Удалить задачу?",
+        "action": "Удалить",
     })
 
 
