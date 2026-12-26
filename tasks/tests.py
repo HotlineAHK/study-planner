@@ -81,3 +81,27 @@ class PlannerTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.alice)
         self.assertContains(client.post("/new/", self.data), "Доступ запрещён", status_code=403)
+
+    def test_title_is_escaped(self):
+        self.data["title"] = "<b>Отчёт</b>"
+        self.client.post("/new/", self.data)
+        page = self.client.get("/?show=unknown")
+        self.assertContains(page, "&lt;b&gt;Отчёт&lt;/b&gt;")
+        self.assertNotContains(page, "<b>Отчёт</b>")
+
+    def test_foreign_task_stays_unchanged(self):
+        task = Task.objects.create(owner=self.bob, **self.data)
+        url = f"/tasks/{task.pk}/edit/"
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.data["title"] = "Попытка замены"
+        self.assertEqual(self.client.post(url, self.data).status_code, 403)
+        task.refresh_from_db()
+        self.assertEqual(task.title, "Сдать проект")
+        self.assertEqual(task.owner, self.bob)
+
+    def test_server_error_page(self):
+        from django.test import RequestFactory
+        from django.views.defaults import server_error
+
+        response = server_error(RequestFactory().get("/"))
+        self.assertContains(response, "Ошибка сервера", status_code=500)
