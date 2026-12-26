@@ -1,6 +1,7 @@
 import os
 import secrets
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("PLANNER_DATA", BASE_DIR / "data"))
@@ -9,9 +10,14 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     key = DATA / ".secret"
     if not key.exists():
-        # Создаём закрытый файл до записи ключа.
-        key.touch(mode=0o600, exist_ok=False)
-        key.write_text(secrets.token_urlsafe(50), encoding="utf-8")
+        # Публикуем только готовый ключ. Параллельный запуск не затрёт его.
+        with NamedTemporaryFile(dir=DATA, mode="w") as temp:
+            temp.write(secrets.token_urlsafe(50))
+            temp.flush()
+            try:
+                os.link(temp.name, key)
+            except FileExistsError:
+                pass
     SECRET_KEY = key.read_text(encoding="utf-8").strip()
 
 DEBUG = False
